@@ -61,7 +61,7 @@ function Vertex(position, texCoord, analyticalTangent) {
 
 /**
  * Triangle class for mesh construction
- * Stores vertex indices and facet normal
+ * Stores vertex indices and computed facet normal
  */
 function Triangle(vertexIndex0, vertexIndex1, vertexIndex2) {
     this.v0 = vertexIndex0;
@@ -198,12 +198,12 @@ function createSurfaceMesh(uSegments, vSegments) {
     // Step 3: Compute facet normals for each triangle
     for (let triangleIndex = 0; triangleIndex < triangleObjects.length; triangleIndex++) {
         const triangle = triangleObjects[triangleIndex];
-        const p0 = vertexObjects[triangle.v0].position;
-        const p1 = vertexObjects[triangle.v1].position;
-        const p2 = vertexObjects[triangle.v2].position;
+        const v0 = vertexObjects[triangle.v0].position;
+        const v1 = vertexObjects[triangle.v1].position;
+        const v2 = vertexObjects[triangle.v2].position;
 
-        const edge1 = subtractVectors(p1, p0);
-        const edge2 = subtractVectors(p2, p0);
+        const edge1 = subtractVectors(v1, v0);
+        const edge2 = subtractVectors(v2, v0);
 
         triangle.normal = crossProduct(edge1, edge2);
     }

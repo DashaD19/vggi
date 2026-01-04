@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PA3 — Surface of Revolution of a General Sinusoid</title>
+    <title>CGW — Texture Rotation</title>
     <style>
         * {
             margin: 0;
@@ -50,6 +50,7 @@
             background: #0d0908;
             border-radius: 12px;
             padding: 10px;
+            width: fit-content;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4),
                         inset 0 1px 0 rgba(255, 180, 140, 0.1);
         }
@@ -109,7 +110,7 @@
             background: rgba(0, 0, 0, 0.2);
             padding: 2px 8px;
             border-radius: 4px;
-            min-width: 32px;
+            min-width: 40px;
             text-align: center;
         }
 
@@ -194,28 +195,61 @@
             color: #a89080;
         }
 
-        .texture-badge {
-            display: inline-block;
-            padding: 3px 8px;
+        .center-display {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .center-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .center-label {
+            font-size: 0.8rem;
+            color: #a89080;
+        }
+
+        .center-value {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #ffb088;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px 10px;
             border-radius: 4px;
+            min-width: 45px;
+            text-align: center;
+        }
+
+        .keyboard-hint {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .key {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(145deg, #4d3a32, #3d2a22);
+            border: 1px solid rgba(255, 180, 140, 0.2);
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #ffb088;
+        }
+
+        .key-desc {
+            display: flex;
+            align-items: center;
+            gap: 6px;
             font-size: 0.75rem;
-            font-weight: 500;
-            margin-left: 6px;
-        }
-
-        .badge-diffuse {
-            background: rgba(255, 153, 102, 0.2);
-            color: #ff9966;
-        }
-
-        .badge-specular {
-            background: rgba(255, 255, 255, 0.1);
-            color: #e0e0e0;
-        }
-
-        .badge-normal {
-            background: rgba(128, 128, 255, 0.2);
-            color: #aaaaff;
+            color: #a89080;
         }
     </style>
 
@@ -237,6 +271,46 @@
 
         <div class="info-section">
             <div class="card">
+                <h2>Texture Rotation</h2>
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>Rotation Angle</span>
+                        <span class="slider-value" id="rotationAngleValue">0°</span>
+                    </div>
+                    <input type="range" id="rotationAngle" min="0" max="360" value="0" step="1">
+                </div>
+
+                <p style="margin-top: 12px; font-size: 0.8rem; color: #a89080;">
+                    Rotation Center:
+                </p>
+                <div class="center-display">
+                    <div class="center-item">
+                        <span class="center-label">U:</span>
+                        <span class="center-value" id="centerUValue">0.50</span>
+                    </div>
+                    <div class="center-item">
+                        <span class="center-label">V:</span>
+                        <span class="center-value" id="centerVValue">0.50</span>
+                    </div>
+                </div>
+
+                <div class="keyboard-hint">
+                    <div class="key-desc">
+                        <span class="key">W</span> V+
+                    </div>
+                    <div class="key-desc">
+                        <span class="key">S</span> V-
+                    </div>
+                    <div class="key-desc">
+                        <span class="key">A</span> U-
+                    </div>
+                    <div class="key-desc">
+                        <span class="key">D</span> U+
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
                 <h2>Surface Granularity</h2>
                 <div class="slider-group">
                     <div class="slider-label">
@@ -255,55 +329,15 @@
             </div>
 
             <div class="card">
-                <h2>Textures</h2>
-                <ul class="info-list">
-                    <li>
-                        <strong>Diffuse</strong>
-                        <span class="texture-badge badge-diffuse">Color</span>
-                    </li>
-                    <li>
-                        <strong>Specular</strong>
-                        <span class="texture-badge badge-specular">Shininess</span>
-                    </li>
-                    <li>
-                        <strong>Normal</strong>
-                        <span class="texture-badge badge-normal">Bump</span>
-                    </li>
-                </ul>
-                <p style="margin-top: 12px; font-size: 0.8rem; color: #a89080;">
-                    Textures loaded from image files
-                </p>
-            </div>
-
-            <div class="card">
-                <h2>Lighting &amp; Shading</h2>
+                <h2>Lighting</h2>
                 <div class="light-indicator">
                     <div class="light-dot"></div>
                     <span class="light-text">Point light rotating around surface</span>
                 </div>
                 <ul class="info-list" style="margin-top: 12px;">
                     <li><strong>Model:</strong> Phong illumination</li>
-                    <li><strong>Shading:</strong> Per-fragment</li>
                     <li><strong>Normal Mapping:</strong> TBN matrix</li>
-                    <li><strong>Gram-Schmidt:</strong> Prioritize normal</li>
                 </ul>
-            </div>
-
-            <div class="card">
-                <h2>Surface Info</h2>
-                <ul class="info-list">
-                    <li><strong>Type:</strong> Surface of Revolution of a General Sinusoid</li>
-                    <li><strong>Profile:</strong> z = a·cos(nπr/R)</li>
-                    <li><strong>Amplitude:</strong> 0.3</li>
-                    <li><strong>Half-waves:</strong> 3</li>
-                </ul>
-            </div>
-
-            <div class="card">
-                <h2>Controls</h2>
-                <p>
-                    Drag on canvas to rotate the view. Adjust sliders to change mesh resolution.
-                </p>
             </div>
         </div>
     </div>

@@ -8,16 +8,21 @@ let surface;
 
 // Light animation state
 let lightAngle = 0;
-const lightRadius = 4.0;
-const lightHeight = 1.5;
-const lightSpeed = 0.015;
+const lightRadius = 3.0;
+const lightHeight = 2.0;
+const lightSpeed = 0.02;
+
+// Texture rotation state
+let rotationCenterU = 0.5;
+let rotationCenterV = 0.5;
+let rotationAngleDegrees = 0;
 
 // Animation frame ID for cleanup
 let animationFrameId = null;
 
 /**
  * ShaderProgram constructor — encapsulates a WebGL shader program
- * Extended for PA3 with texture coordinate, tangent attributes and texture uniforms
+ * Extended for CGW with texture rotation uniforms
  */
 function ShaderProgram(name, program) {
     this.name = name;
@@ -42,6 +47,10 @@ function ShaderProgram(name, program) {
     this.iTextureSpecular = -1;
     this.iTextureNormal = -1;
 
+    // Texture rotation uniforms
+    this.iRotationCenter = -1;
+    this.iRotationAngle = -1;
+
     this.Use = function() {
         gl.useProgram(this.prog);
     };
@@ -62,7 +71,7 @@ function transposeMatrix(matrix) {
 }
 
 /**
- * Main draw function — renders the textured surface with normal mapping
+ * Main draw function — renders the textured surface with rotated texture coordinates
  */
 function draw() {
     gl.clearColor(0.1, 0.07, 0.05, 1.0);
@@ -112,6 +121,10 @@ function draw() {
     gl.uniform1i(shProgram.iTextureDiffuse, 0);
     gl.uniform1i(shProgram.iTextureSpecular, 1);
     gl.uniform1i(shProgram.iTextureNormal, 2);
+
+    // Send texture rotation uniforms
+    gl.uniform2fv(shProgram.iRotationCenter, [rotationCenterU, rotationCenterV]);
+    gl.uniform1f(shProgram.iRotationAngle, rotationAngleDegrees * Math.PI / 180);
 
     // Draw the surface
     surface.Draw();
@@ -163,13 +176,57 @@ function onVSegmentsChange(value) {
 }
 
 /**
+ * Handle rotation angle slider change
+ */
+function onRotationAngleChange(value) {
+    rotationAngleDegrees = parseFloat(value);
+    document.getElementById('rotationAngleValue').textContent = value + '°';
+}
+
+/**
+ * Update the center coordinate displays
+ */
+function updateCenterDisplay() {
+    document.getElementById('centerUValue').textContent = rotationCenterU.toFixed(2);
+    document.getElementById('centerVValue').textContent = rotationCenterV.toFixed(2);
+}
+
+/**
+ * Handle keyboard input for rotation center movement
+ * W/S moves along V axis, A/D moves along U axis
+ */
+function handleKeyDown(event) {
+    const step = 0.1;
+    const key = event.key.toLowerCase();
+
+    switch (key) {
+        case 'a':
+            rotationCenterU = Math.max(0, rotationCenterU - step);
+            updateCenterDisplay();
+            break;
+        case 'd':
+            rotationCenterU = Math.min(1, rotationCenterU + step);
+            updateCenterDisplay();
+            break;
+        case 'w':
+            rotationCenterV = Math.min(1, rotationCenterV + step);
+            updateCenterDisplay();
+            break;
+        case 's':
+            rotationCenterV = Math.max(0, rotationCenterV - step);
+            updateCenterDisplay();
+            break;
+    }
+}
+
+/**
  * Initialize WebGL — set up shaders, buffers, textures, and models
  */
 function initGL() {
     // Compile and link shader program
     let program = createProgram(gl, vertexShaderSource, fragmentShaderSource);
 
-    shProgram = new ShaderProgram('NormalMapping', program);
+    shProgram = new ShaderProgram('TextureRotation', program);
     shProgram.Use();
 
     // Get attribute locations
@@ -190,6 +247,10 @@ function initGL() {
     shProgram.iTextureDiffuse = gl.getUniformLocation(program, "textureDiffuse");
     shProgram.iTextureSpecular = gl.getUniformLocation(program, "textureSpecular");
     shProgram.iTextureNormal = gl.getUniformLocation(program, "textureNormal");
+
+    // Get texture rotation uniform locations
+    shProgram.iRotationCenter = gl.getUniformLocation(program, "rotationCenter");
+    shProgram.iRotationAngle = gl.getUniformLocation(program, "rotationAngle");
 
     // Create surface model
     surface = new Model('Surface');
@@ -272,6 +333,7 @@ function init() {
     // Set up slider event handlers
     const uSlider = document.getElementById('uSegments');
     const vSlider = document.getElementById('vSegments');
+    const rotationSlider = document.getElementById('rotationAngle');
 
     if (uSlider) {
         uSlider.addEventListener('input', function() {
@@ -286,6 +348,19 @@ function init() {
         });
         document.getElementById('vSegmentsValue').textContent = vSlider.value;
     }
+
+    if (rotationSlider) {
+        rotationSlider.addEventListener('input', function() {
+            onRotationAngleChange(this.value);
+        });
+        document.getElementById('rotationAngleValue').textContent = rotationSlider.value + '°';
+    }
+
+    // Set up keyboard event handler
+    document.addEventListener('keydown', handleKeyDown);
+
+    // Initialize center display
+    updateCenterDisplay();
 
     // Start animation loop
     animate();

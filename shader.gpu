@@ -1,6 +1,6 @@
 
 // Vertex shader — passes data to fragment shader for per-fragment lighting
-// TBN matrix is constructed in fragment shader using Gram-Schmidt orthogonalization
+// Extended for CGW with texture coordinate rotation
 const vertexShaderSource = `
 attribute vec3 vertex;
 attribute vec3 normal;
@@ -11,10 +11,40 @@ uniform mat4 ModelViewProjectionMatrix;
 uniform mat4 ModelViewMatrix;
 uniform mat4 NormalMatrix;
 
+// Texture rotation uniforms
+uniform vec2 rotationCenter;
+uniform float rotationAngle;
+
 varying vec3 vPosition;
 varying vec3 vNormal;
 varying vec3 vTangent;
 varying vec2 vTexCoord;
+
+/**
+ * Rotate UV coordinates around a center point
+ * Uses standard 2D rotation: translate to origin, rotate, translate back
+ *
+ * @param uv - Original texture coordinates
+ * @param center - Center point of rotation in UV space
+ * @param angle - Rotation angle in radians
+ * @return Rotated texture coordinates
+ */
+vec2 rotateUV(vec2 uv, vec2 center, float angle) {
+    // Translate to origin (center becomes 0,0)
+    vec2 translated = uv - center;
+
+    // Apply 2D rotation matrix
+    float cosAngle = cos(angle);
+    float sinAngle = sin(angle);
+
+    vec2 rotated = vec2(
+        translated.x * cosAngle - translated.y * sinAngle,
+        translated.x * sinAngle + translated.y * cosAngle
+    );
+
+    // Translate back to original position
+    return rotated + center;
+}
 
 void main() {
     // Transform vertex position to clip space
@@ -27,8 +57,8 @@ void main() {
     vNormal = (NormalMatrix * vec4(normal, 0.0)).xyz;
     vTangent = (NormalMatrix * vec4(tangent, 0.0)).xyz;
 
-    // Pass texture coordinates to fragment shader
-    vTexCoord = texCoord;
+    // Apply rotation to texture coordinates and pass to fragment shader
+    vTexCoord = rotateUV(texCoord, rotationCenter, rotationAngle);
 }`;
 
 
@@ -53,9 +83,10 @@ varying vec2 vTexCoord;
 
 void main() {
     // Gram-Schmidt orthogonalization (prioritizing normal)
+    // This ensures an orthonormal TBN basis
     vec3 N = normalize(vNormal);
     vec3 T = normalize(vTangent - dot(vTangent, N) * N);
-    vec3 B = cross(N, T);  // B = N × T
+    vec3 B = cross(N, T);  // Right-handed TBN: B = N × T
 
     // Construct TBN matrix (transforms from tangent space to view space)
     mat3 TBN = mat3(T, B, N);
@@ -76,12 +107,12 @@ void main() {
     // Reflection direction for specular component
     vec3 R = reflect(-L, fragmentNormal);
 
-    // Sample textures
+    // Sample textures using rotated UV coordinates
     vec3 diffuseTexColor = texture2D(textureDiffuse, vTexCoord).rgb;
     vec3 specularTexColor = texture2D(textureSpecular, vTexCoord).rgb;
 
     // Material properties
-    vec3 ambientColor = vec3(0.15, 0.15, 0.15);
+    vec3 ambientColor = vec3(0.12, 0.08, 0.06);
     float shininess = 32.0;
 
     // Phong lighting model: I = Ambient + Diffuse + Specular
