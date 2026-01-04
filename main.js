@@ -17,6 +17,7 @@ let animationFrameId = null;
 
 /**
  * ShaderProgram constructor — encapsulates a WebGL shader program
+ * Extended for PA3 with texture coordinate, tangent attributes and texture uniforms
  */
 function ShaderProgram(name, program) {
     this.name = name;
@@ -25,12 +26,21 @@ function ShaderProgram(name, program) {
     // Attribute locations
     this.iAttribVertex = -1;
     this.iAttribNormal = -1;
+    this.iAttribTexCoord = -1;
+    this.iAttribTangent = -1;
 
-    // Uniform locations
+    // Matrix uniform locations
     this.iModelViewProjectionMatrix = -1;
     this.iModelViewMatrix = -1;
     this.iNormalMatrix = -1;
+
+    // Lighting uniform
     this.iLightPosition = -1;
+
+    // Texture sampler uniforms
+    this.iTextureDiffuse = -1;
+    this.iTextureSpecular = -1;
+    this.iTextureNormal = -1;
 
     this.Use = function() {
         gl.useProgram(this.prog);
@@ -39,7 +49,6 @@ function ShaderProgram(name, program) {
 
 /**
  * Compute the inverse of a 4x4 matrix
- * Uses the m4 library's inverse function
  */
 function invertMatrix(matrix) {
     return m4.inverse(matrix);
@@ -53,10 +62,10 @@ function transposeMatrix(matrix) {
 }
 
 /**
- * Main draw function — renders the shaded surface
+ * Main draw function — renders the textured surface with normal mapping
  */
 function draw() {
-    gl.clearColor(0.12, 0.08, 0.06, 1.0);
+    gl.clearColor(0.1, 0.07, 0.05, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     // Projection matrix (perspective)
@@ -81,7 +90,6 @@ function draw() {
     let modelViewProjection = m4.multiply(projection, transformedModelView);
 
     // Normal matrix = transpose(inverse(modelView))
-    // This correctly transforms normals even with non-uniform scaling
     let normalMatrix = transposeMatrix(invertMatrix(transformedModelView));
 
     // Compute light position (rotating around the surface)
@@ -92,11 +100,18 @@ function draw() {
     // Transform light position to view space
     let lightViewPosition = m4.transformPoint(transformedModelView, [lightX, lightY, lightZ]);
 
-    // Send uniforms to shader
+    // Send matrix uniforms to shader
     gl.uniformMatrix4fv(shProgram.iModelViewProjectionMatrix, false, modelViewProjection);
     gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, transformedModelView);
     gl.uniformMatrix4fv(shProgram.iNormalMatrix, false, normalMatrix);
+
+    // Send light position uniform
     gl.uniform3fv(shProgram.iLightPosition, lightViewPosition);
+
+    // Set texture unit uniforms (textures are bound in Model.Draw)
+    gl.uniform1i(shProgram.iTextureDiffuse, 0);
+    gl.uniform1i(shProgram.iTextureSpecular, 1);
+    gl.uniform1i(shProgram.iTextureNormal, 2);
 
     // Draw the surface
     surface.Draw();
@@ -120,7 +135,13 @@ function animate() {
  */
 function regenerateSurface() {
     const meshData = createSurfaceMesh(numberOfUSegments, numberOfVSegments);
-    surface.BufferData(meshData.vertices, meshData.normals, meshData.indices);
+    surface.BufferData(
+        meshData.vertices,
+        meshData.normals,
+        meshData.texCoords,
+        meshData.tangents,
+        meshData.indices
+    );
 }
 
 /**
@@ -142,28 +163,42 @@ function onVSegmentsChange(value) {
 }
 
 /**
- * Initialize WebGL — set up shaders, buffers, and models
+ * Initialize WebGL — set up shaders, buffers, textures, and models
  */
 function initGL() {
     // Compile and link shader program
     let program = createProgram(gl, vertexShaderSource, fragmentShaderSource);
 
-    shProgram = new ShaderProgram('Gouraud', program);
+    shProgram = new ShaderProgram('NormalMapping', program);
     shProgram.Use();
 
     // Get attribute locations
     shProgram.iAttribVertex = gl.getAttribLocation(program, "vertex");
     shProgram.iAttribNormal = gl.getAttribLocation(program, "normal");
+    shProgram.iAttribTexCoord = gl.getAttribLocation(program, "texCoord");
+    shProgram.iAttribTangent = gl.getAttribLocation(program, "tangent");
 
-    // Get uniform locations
+    // Get matrix uniform locations
     shProgram.iModelViewProjectionMatrix = gl.getUniformLocation(program, "ModelViewProjectionMatrix");
     shProgram.iModelViewMatrix = gl.getUniformLocation(program, "ModelViewMatrix");
     shProgram.iNormalMatrix = gl.getUniformLocation(program, "NormalMatrix");
+
+    // Get lighting uniform location
     shProgram.iLightPosition = gl.getUniformLocation(program, "lightPosition");
+
+    // Get texture sampler uniform locations
+    shProgram.iTextureDiffuse = gl.getUniformLocation(program, "textureDiffuse");
+    shProgram.iTextureSpecular = gl.getUniformLocation(program, "textureSpecular");
+    shProgram.iTextureNormal = gl.getUniformLocation(program, "textureNormal");
 
     // Create surface model
     surface = new Model('Surface');
     regenerateSurface();
+
+    // Load textures from files
+    surface.idTextureDiffuse = loadTexture('textures/diffuse.jpg', draw);
+    surface.idTextureSpecular = loadTexture('textures/specular.jpg', draw);
+    surface.idTextureNormal = loadTexture('textures/normal.jpg', draw);
 
     // Enable depth testing and back-face culling
     gl.enable(gl.DEPTH_TEST);
@@ -231,7 +266,7 @@ function init() {
 
     // Set up trackball rotation
     spaceball = new TrackballRotator(canvas, function() {
-        // Don't call draw here — animation loop handles it
+        // Animation loop handles redraw
     }, 0);
 
     // Set up slider event handlers

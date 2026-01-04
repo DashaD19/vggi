@@ -1,64 +1,39 @@
 
-// Vertex shader — Gouraud shading
-// Lighting is computed per-vertex and interpolated across the triangle
+// Vertex shader — passes data to fragment shader for per-fragment lighting
+// TBN matrix is constructed in fragment shader using Gram-Schmidt orthogonalization
 const vertexShaderSource = `
 attribute vec3 vertex;
 attribute vec3 normal;
+attribute vec2 texCoord;
+attribute vec3 tangent;
 
 uniform mat4 ModelViewProjectionMatrix;
 uniform mat4 ModelViewMatrix;
 uniform mat4 NormalMatrix;
-uniform vec3 lightPosition;
 
-varying vec3 vColor;
+varying vec3 vPosition;
+varying vec3 vNormal;
+varying vec3 vTangent;
+varying vec2 vTexCoord;
 
 void main() {
     // Transform vertex position to clip space
     gl_Position = ModelViewProjectionMatrix * vec4(vertex, 1.0);
 
-    // Transform normal to view space using normal matrix
-    vec3 N = normalize((NormalMatrix * vec4(normal, 0.0)).xyz);
+    // Pass position in view space for lighting calculations
+    vPosition = (ModelViewMatrix * vec4(vertex, 1.0)).xyz;
 
-    // Vertex position in view space
-    vec3 P = (ModelViewMatrix * vec4(vertex, 1.0)).xyz;
+    // Transform normal and tangent to view space
+    vNormal = (NormalMatrix * vec4(normal, 0.0)).xyz;
+    vTangent = (NormalMatrix * vec4(tangent, 0.0)).xyz;
 
-    // Light direction (from vertex to light source)
-    vec3 L = normalize(lightPosition - P);
-
-    // View direction (from vertex to camera, camera at origin in view space)
-    vec3 V = normalize(-P);
-
-    // Reflection direction for specular component
-    vec3 R = reflect(-L, N);
-
-    // Material and light properties
-    vec3 ambientColor = vec3(0.15, 0.1, 0.08);
-    vec3 diffuseColor = vec3(1.0, 0.6, 0.3);
-    vec3 specularColor = vec3(1.0, 0.9, 0.8);
-    float shininess = 64.0;
-
-    // Phong lighting model: I = Ambient + Diffuse + Specular
-    // Ambient component — constant base illumination
-    vec3 ambient = ambientColor;
-
-    // Diffuse component — Lambert's cosine law
-    float diffuseFactor = max(dot(N, L), 0.0);
-    vec3 diffuse = diffuseColor * diffuseFactor;
-
-    // Specular component — Phong specular highlight
-    float specularFactor = 0.0;
-    if (diffuseFactor > 0.0) {
-        specularFactor = pow(max(dot(R, V), 0.0), shininess);
-    }
-    vec3 specular = specularColor * specularFactor * 0.5;
-
-    // Final color (will be interpolated across triangle)
-    vColor = ambient + diffuse + specular;
+    // Pass texture coordinates to fragment shader
+    vTexCoord = texCoord;
 }`;
 
 
-// Fragment shader — Gouraud shading
-// Simply outputs the interpolated color from vertex shader
+// Fragment shader — per-fragment lighting with normal mapping
+// Applies diffuse, specular, and normal textures
 const fragmentShaderSource = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
    precision highp float;
@@ -66,8 +41,66 @@ const fragmentShaderSource = `
    precision mediump float;
 #endif
 
-varying vec3 vColor;
+uniform vec3 lightPosition;
+uniform sampler2D textureDiffuse;
+uniform sampler2D textureSpecular;
+uniform sampler2D textureNormal;
+
+varying vec3 vPosition;
+varying vec3 vNormal;
+varying vec3 vTangent;
+varying vec2 vTexCoord;
 
 void main() {
-    gl_FragColor = vec4(vColor, 1.0);
+    // Gram-Schmidt orthogonalization (prioritizing normal)
+    vec3 N = normalize(vNormal);
+    vec3 T = normalize(vTangent - dot(vTangent, N) * N);
+    vec3 B = cross(N, T);  // B = N × T
+
+    // Construct TBN matrix (transforms from tangent space to view space)
+    mat3 TBN = mat3(T, B, N);
+
+    // Sample normal map and convert from [0,1] to [-1,1]
+    vec3 normalMapSample = texture2D(textureNormal, vTexCoord).rgb;
+    vec3 tangentNormal = normalMapSample * 2.0 - 1.0;
+
+    // Transform normal from tangent space to view space
+    vec3 fragmentNormal = normalize(TBN * tangentNormal);
+
+    // Light direction (from fragment to light source)
+    vec3 L = normalize(lightPosition - vPosition);
+
+    // View direction (from fragment to camera, camera at origin in view space)
+    vec3 V = normalize(-vPosition);
+
+    // Reflection direction for specular component
+    vec3 R = reflect(-L, fragmentNormal);
+
+    // Sample textures
+    vec3 diffuseTexColor = texture2D(textureDiffuse, vTexCoord).rgb;
+    vec3 specularTexColor = texture2D(textureSpecular, vTexCoord).rgb;
+
+    // Material properties
+    vec3 ambientColor = vec3(0.15, 0.15, 0.15);
+    float shininess = 32.0;
+
+    // Phong lighting model: I = Ambient + Diffuse + Specular
+    // Ambient component
+    vec3 ambient = ambientColor * diffuseTexColor;
+
+    // Diffuse component — Lambert's cosine law, modulated by diffuse texture
+    float diffuseFactor = max(dot(fragmentNormal, L), 0.0);
+    vec3 diffuse = diffuseTexColor * diffuseFactor;
+
+    // Specular component — Phong highlight, modulated by specular texture
+    float specularFactor = 0.0;
+    if (diffuseFactor > 0.0) {
+        specularFactor = pow(max(dot(R, V), 0.0), shininess);
+    }
+    vec3 specular = specularTexColor * specularFactor * 0.6;
+
+    // Final color
+    vec3 finalColor = ambient + diffuse + specular;
+
+    gl_FragColor = vec4(finalColor, 1.0);
 }`;

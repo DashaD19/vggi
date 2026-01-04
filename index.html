@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PA2 — Surface of Revolution of a General Sinusoid</title>
+    <title>PA3 — Surface of Revolution of a General Sinusoid</title>
     <style>
         * {
             margin: 0;
@@ -193,11 +193,36 @@
             font-size: 0.8rem;
             color: #a89080;
         }
+
+        .texture-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-left: 6px;
+        }
+
+        .badge-diffuse {
+            background: rgba(255, 153, 102, 0.2);
+            color: #ff9966;
+        }
+
+        .badge-specular {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+        }
+
+        .badge-normal {
+            background: rgba(128, 128, 255, 0.2);
+            color: #aaaaff;
+        }
     </style>
 
     <script src="./Utils/trackball-rotator.js"></script>
     <script src="./Utils/m4.js"></script>
     <script src="./shader.gpu"></script>
+    <script src="./TextureHandler.js"></script>
     <script src="./Model.js"></script>
     <script src="./main.js"></script>
 </head>
@@ -230,15 +255,37 @@
             </div>
 
             <div class="card">
-                <h2>Lighting</h2>
+                <h2>Textures</h2>
+                <ul class="info-list">
+                    <li>
+                        <strong>Diffuse</strong>
+                        <span class="texture-badge badge-diffuse">Color</span>
+                    </li>
+                    <li>
+                        <strong>Specular</strong>
+                        <span class="texture-badge badge-specular">Shininess</span>
+                    </li>
+                    <li>
+                        <strong>Normal</strong>
+                        <span class="texture-badge badge-normal">Bump</span>
+                    </li>
+                </ul>
+                <p style="margin-top: 12px; font-size: 0.8rem; color: #a89080;">
+                    Textures loaded from image files
+                </p>
+            </div>
+
+            <div class="card">
+                <h2>Lighting &amp; Shading</h2>
                 <div class="light-indicator">
                     <div class="light-dot"></div>
                     <span class="light-text">Point light rotating around surface</span>
                 </div>
                 <ul class="info-list" style="margin-top: 12px;">
                     <li><strong>Model:</strong> Phong illumination</li>
-                    <li><strong>Shading:</strong> Gouraud (per-vertex)</li>
-                    <li><strong>Normals:</strong> Facet Average</li>
+                    <li><strong>Shading:</strong> Per-fragment</li>
+                    <li><strong>Normal Mapping:</strong> TBN matrix</li>
+                    <li><strong>Gram-Schmidt:</strong> Prioritize normal</li>
                 </ul>
             </div>
 
