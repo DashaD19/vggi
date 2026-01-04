@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PA1 — Surface of Revolution of a General Sinusoid</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2d1f1a 0%, #1a1210 100%);
+            min-height: 100vh;
+            color: #f5e6d3;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: row;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+            gap: 30px;
+        }
+
+        .canvas-section {
+            flex: 1;
+        }
+
+        .info-section {
+            width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: #ffb088;
+            letter-spacing: 0.5px;
+        }
+
+        #canvas-holder {
+            background: #0d0908;
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4),
+                        inset 0 1px 0 rgba(255, 180, 140, 0.1);
+        }
+
+        #webglcanvas {
+            display: block;
+            border-radius: 8px;
+            background-color: #1a1210;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #3d2a22, #2d1f1a);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3),
+                        inset 0 1px 0 rgba(255, 180, 140, 0.08);
+        }
+
+        .card h2 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #ff9966;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #d4c4b5;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 24px;
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        .color-u {
+            background: #ff9933;
+        }
+
+        .color-v {
+            background: #ff6666;
+        }
+
+        .legend-text {
+            font-size: 0.85rem;
+            color: #d4c4b5;
+        }
+
+        .surface-info {
+            font-size: 0.8rem;
+            color: #a89080;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .equation {
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 0.95rem;
+            color: #f0d8c8;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            line-height: 1.8;
+        }
+
+        .instructions {
+            font-size: 0.85rem;
+            color: #b8a898;
+        }
+
+        .instructions strong {
+            color: #ffb088;
+        }
+    </style>
+
+    <script src="./Utils/trackball-rotator.js"></script>
+    <script src="./Utils/m4.js"></script>
+    <script src="./shader.gpu"></script>
+    <script src="./Model.js"></script>
+    <script src="./main.js"></script>
+</head>
+<body onload="init()">
+    <div class="container">
+        <div class="canvas-section">
+            <h1>Surface of Revolution of a General Sinusoid</h1>
+            <div id="canvas-holder">
+                <canvas width="600" height="600" id="webglcanvas"></canvas>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <div class="card">
+                <h2>Wireframe Legend</h2>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color color-u"></div>
+                        <span class="legend-text">U polylines — Circles at constant radius</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color color-v"></div>
+                        <span class="legend-text">V polylines — Radial lines at constant angle</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Surface Equations</h2>
+                <div class="equation">
+                    x(r, &beta;) = r &middot; cos(&beta;)<br>
+                    y(r, &beta;) = r &middot; sin(&beta;)<br>
+                    z(r, &beta;) = a &middot; cos(n&pi;r / R)
+                </div>
+                <p class="surface-info">
+                    Parameters: a = 0.3, n = 3, R = 1.5
+                </p>
+            </div>
+
+            <div class="card">
+                <h2>How to Use</h2>
+                <p class="instructions">
+                    <strong>Rotate:</strong> Click and drag on the canvas to rotate the surface in 3D space.
+                </p>
+            </div>
+
+            <div class="card">
+                <h2>About This Surface</h2>
+                <p>
+                    This surface is created by revolving a sinusoidal curve around the Z-axis.
+                    The resulting shape resembles concentric ripples, like waves on water.
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+// ============================================
+// Shader Program for Wireframe Rendering
+// ============================================
+// These shaders provide basic vertex transformation
+// and solid color output for the wireframe visualization
+// of the Surface of Revolution of a General Sinusoid.
+//
+// The vertex shader transforms vertices using the
+// model-view-projection matrix, while the fragment
+// shader outputs a uniform color for each polyline.
+// ============================================
+
+// Vertex shader
+const vertexShaderSource = `
+attribute vec3 vertex;
+uniform mat4 ModelViewProjectionMatrix;
+
+void main() {
+    gl_Position = ModelViewProjectionMatrix * vec4(vertex,1.0);
+}`;
+
+
+// Fragment shader
+const fragmentShaderSource = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+   precision highp float;
+#else
+   precision mediump float;
+#endif
+
+uniform vec4 color;
+void main() {
+    gl_FragColor = color;
+}`;
